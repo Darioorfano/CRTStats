@@ -1,0 +1,22 @@
+@if (open()) {
+  <div
+    class="video-modal-backdrop"
+    (click)="onBackdropClick($event)"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Video de SL"
+  >
+    <div class="video-modal">
+      <button type="button" class="video-modal-close" (click)="close()" aria-label="Cerrar video">×</button>
+      <video
+        #videoRef
+        class="video-modal-player"
+        [src]="videoSrc()"
+        controls
+        autoplay
+        muted
+        playsinline
+      ></video>
+    </div>
+  </div>
+}

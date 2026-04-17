@@ -1,0 +1,47 @@
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-head">
+      <span class="auth-logo" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path
+            d="M4 18V6h2v12H4zm4 0V10h2v8H8zm4-12h2v12h-2V6zm4 4h2v8h-2v-8zm4-6v14h-2V4h2z"
+            fill="currentColor"
+          />
+        </svg>
+      </span>
+      <h1 class="auth-title">Crear cuenta</h1>
+      <p class="auth-sub">Registro con correo y contraseña (Firebase Auth).</p>
+    </div>
+
+    @if (errorMsg) {
+      <div class="auth-banner" role="alert">{{ errorMsg }}</div>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="auth-form">
+      <label class="field">
+        <span class="label">Correo</span>
+        <input type="email" formControlName="email" class="input" autocomplete="email" />
+      </label>
+      <label class="field">
+        <span class="label">Contraseña</span>
+        <input type="password" formControlName="password" class="input" autocomplete="new-password" />
+        <span class="hint">Mínimo 6 caracteres</span>
+      </label>
+      <label class="field">
+        <span class="label">Confirmar contraseña</span>
+        <input type="password" formControlName="confirmPassword" class="input" autocomplete="new-password" />
+      </label>
+      @if (form.hasError('mismatch') && form.get('confirmPassword')?.touched) {
+        <p class="field-err">Las contraseñas no coinciden.</p>
+      }
+      <button type="submit" class="btn primary" [disabled]="loading || form.invalid">
+        {{ loading ? 'Creando…' : 'Registrarse' }}
+      </button>
+    </form>
+
+    <p class="auth-footer">
+      ¿Ya tienes cuenta?
+      <a routerLink="/login" class="link">Iniciar sesión</a>
+    </p>
+  </div>
+</div>

@@ -1,0 +1,50 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+}
+
+body {
+  background: #121212;
+  min-height: 100vh;
+}
+
+/*
+ * Datepicker en overlay: el tema azure-blue define --mat-sys-on-surface oscuro (texto para fondos claros).
+ * Al forzar fondo oscuro en el panel, hay que redefinir tokens M3 para que los días se lean bien.
+ */
+.mat-datepicker-content,
+.mat-datepicker-content .mat-calendar {
+  --mat-sys-on-surface: #e8e8ea;
+  --mat-sys-on-surface-variant: #b4b4bc;
+  --mat-sys-primary: #60a5fa;
+  --mat-datepicker-calendar-container-background-color: #2a2a2e;
+  --mat-datepicker-calendar-container-text-color: #e8e8ea;
+  --mat-datepicker-calendar-date-text-color: #e8e8ea;
+  --mat-datepicker-calendar-header-text-color: #b4b4bc;
+  --mat-datepicker-calendar-period-button-text-color: #e8e8ea;
+}
+
+.mat-datepicker-content .mat-calendar-body-cell-content {
+  color: var(--mat-sys-on-surface);
+}
+
+.mat-datepicker-content .mat-calendar-body-disabled .mat-calendar-body-cell-content {
+  color: var(--mat-sys-on-surface-variant);
+  opacity: 0.45;
+}
+
+/* Panel del mat-select (overlay), coherente con el formulario oscuro */
+.cdk-overlay-container .mat-mdc-select-panel.select-panel-dark {
+  --mat-sys-on-surface: #e8e8ea;
+  --mat-option-label-text-color: #e8e8ea;
+  --mat-option-hover-state-layer-color: rgba(255, 255, 255, 0.08);
+  background: #2a2a2e !important;
+  border: 1px solid #404040;
+  border-radius: 8px;
+}

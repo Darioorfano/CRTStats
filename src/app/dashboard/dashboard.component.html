@@ -1,0 +1,311 @@
+<div class="app-shell">
+  @if (showSlVideoModal()) {
+    <app-sl-video-modal
+      [open]="true"
+      [videoSrc]="slVideoSrc"
+      (closed)="closeSlVideoModal()"
+    />
+  }
+
+  <header class="top-bar">
+    <div class="top-bar-brand">
+      <span class="logo-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path
+            d="M4 18V6h2v12H4zm4 0V10h2v8H8zm4-12h2v12h-2V6zm4 4h2v8h-2v-8zm4-6v14h-2V4h2z"
+            fill="currentColor"
+          />
+        </svg>
+      </span>
+      <h1 class="brand-title">CRTStats</h1>
+    </div>
+    <div class="top-bar-right">
+      @if (!tradeService.loading()) {
+        @let list = tradeService.trades();
+        <div class="top-bar-status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span class="status-text">{{ totalTrades(list) }} trades</span>
+        </div>
+      } @else {
+        <div class="top-bar-status muted">…</div>
+      }
+      @if (auth.user(); as u) {
+        <span class="user-email" [title]="u.email ?? ''">{{ u.email }}</span>
+      }
+      <button type="button" class="btn-logout" (click)="logout()">Salir</button>
+    </div>
+  </header>
+
+  <div class="page-inner">
+    @if (tradeService.error()) {
+      <div class="banner banner-err" role="alert">
+        <strong>Error de Firebase.</strong> {{ tradeService.error() }}
+      </div>
+    }
+
+    @if (formError) {
+      <div class="banner banner-err" role="alert">{{ formError }}</div>
+    }
+
+    <section class="card form-card">
+      <div class="form-card-title-row">
+        <span class="form-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path
+              d="M12 5v14M5 12h14"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+            />
+            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" fill="none" />
+          </svg>
+        </span>
+        <h2 class="form-card-title">Agregar Trade</h2>
+      </div>
+
+      <form class="form-layout" [formGroup]="form" (ngSubmit)="submit()">
+        <div class="form-row form-row-dates">
+          <mat-form-field
+            appearance="outline"
+            class="field field-date mat-field-dark"
+            (click)="picker.open()"
+          >
+            <mat-label>Fecha</mat-label>
+            <input matInput [matDatepicker]="picker" formControlName="fecha" readonly />
+            <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
+            <mat-datepicker #picker></mat-datepicker>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="field field-session mat-field-dark">
+            <mat-label>Sesión</mat-label>
+            <mat-select
+              formControlName="session"
+              panelClass="select-panel-dark"
+              [placeholder]="sessionPlaceholder"
+            >
+              @for (s of sessionOptions; track s) {
+                <mat-option [value]="s">{{ s }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline" class="field field-activo mat-field-dark">
+            <mat-label>Tipo de activo</mat-label>
+            <input matInput formControlName="tipoActivo" placeholder="Ej. ES, NQ, Forex EURUSD" />
+          </mat-form-field>
+        </div>
+
+        <div class="form-row form-row-actions">
+          <div class="field field-nums">
+            <span class="label">Conteos</span>
+            <div class="mini-inputs">
+              <label class="mini">
+                <span class="mini-lbl mini-lbl-tp">TP</span>
+                <input type="number" min="0" formControlName="tp" class="input input-tight" />
+              </label>
+              <label class="mini">
+                <span class="mini-lbl mini-lbl-sl">SL</span>
+                <input type="number" min="0" formControlName="sl" class="input input-tight" />
+              </label>
+              <label class="mini">
+                <span class="mini-lbl mini-lbl-be">BE</span>
+                <input type="number" min="0" formControlName="be" class="input input-tight" />
+              </label>
+            </div>
+          </div>
+
+          <div class="field field-result">
+            <span class="label">Resultado</span>
+            <div class="segment" role="group" aria-label="Resultado rápido">
+              <button
+                type="button"
+                class="seg seg-tp"
+                [class.active]="isResultado('TP')"
+                (click)="selectResultado('TP')"
+              >
+                TP
+              </button>
+              <button
+                type="button"
+                class="seg seg-sl"
+                [class.active]="isResultado('SL')"
+                (click)="selectResultado('SL')"
+              >
+                SL
+              </button>
+              <button
+                type="button"
+                class="seg seg-be"
+                [class.active]="isResultado('BE')"
+                (click)="selectResultado('BE')"
+              >
+                BE
+              </button>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn primary" [disabled]="submitting">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              </svg>
+              Agregar
+            </button>
+          </div>
+        </div>
+      </form>
+      @if (form.hasError('sinResultados') && form.touched) {
+        <p class="field-err">Indica al menos un TP, SL o BE mayor que 0 (o usa el resultado rápido).</p>
+      }
+    </section>
+
+    @if (tradeService.loading()) {
+      <div class="loading-wrap" aria-live="polite">
+        <div class="loading-bar"></div>
+        <p class="muted">Cargando…</p>
+      </div>
+    } @else {
+      @let list = tradeService.trades();
+
+      <section class="stats" aria-label="Resumen">
+        <article class="stat-card">
+          <div class="stat-icon stat-icon-blue" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M4 18V6h2v12H4zm4 0V10h2v8H8zm4-12h2v12h-2V6zm4 4h2v8h-2v-8zm4-6v14h-2V4h2z"
+                fill="currentColor"
+              />
+            </svg>
+          </div>
+          <span class="stat-label">Trades totales</span>
+          <span class="stat-value">{{ totalTrades(list) }}</span>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-icon stat-icon-green" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M12 4l-8 8h5v8h6v-8h5L12 4z"
+                fill="currentColor"
+              />
+            </svg>
+          </div>
+          <span class="stat-label">Win rate</span>
+          <span class="stat-value win">{{ winRate(list) }}</span>
+          <span class="stat-hint">{{ winRateHint(list) }}</span>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-icon stat-icon-blue" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6" fill="none" />
+              <circle cx="12" cy="12" r="3" fill="currentColor" />
+            </svg>
+          </div>
+          <span class="stat-label">TP / SL / BE</span>
+          <span class="stat-value small">{{ totalsLine(list) }}</span>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-icon stat-icon-gold" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M6 4h12l-1 14H7L6 4zm3 18h6v2H9v-2z"
+                fill="currentColor"
+              />
+            </svg>
+          </div>
+          <span class="stat-label">Mejor sesión</span>
+          <span class="stat-value small">{{ bestSession(list) }}</span>
+        </article>
+      </section>
+
+      <section class="charts" aria-label="Gráficos">
+        <article class="card chart-card">
+          <div class="chart-card-head">
+            <h3 class="chart-heading">Resultados por Mes</h3>
+          </div>
+          <div class="chart-canvas">
+            <div #monthChartHost class="apex-host"></div>
+          </div>
+        </article>
+        <article class="card chart-card">
+          <div class="chart-card-head">
+            <h3 class="chart-heading">Win Rate por Sesión</h3>
+          </div>
+          <div class="chart-canvas">
+            <div #sessionChartHost class="apex-host"></div>
+          </div>
+        </article>
+      </section>
+
+      <section class="card table-card">
+        <h2 class="table-title">Registro de Trades</h2>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Sesión</th>
+                <th>Activo</th>
+                <th class="num">TP</th>
+                <th class="num">SL</th>
+                <th class="num">BE</th>
+                <th class="num">Resultado</th>
+                <th class="act"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of list; track row.id) {
+                @let out = dominantOutcome(row.tp, row.sl, row.be);
+                <tr>
+                  <td class="date-cell">{{ row.fecha }}</td>
+                  <td>
+                    <span [class]="sessionClass(row.session)">{{ row.session }}</span>
+                  </td>
+                  <td>
+                    @if (row.tipoActivo) {
+                      <span class="activo-cell">{{ row.tipoActivo }}</span>
+                    } @else {
+                      <span class="muted">—</span>
+                    }
+                  </td>
+                  <td class="num">{{ displayCount(row.tp) }}</td>
+                  <td class="num">{{ displayCount(row.sl) }}</td>
+                  <td class="num">{{ displayCount(row.be) }}</td>
+                  <td class="num">
+                    @if (out) {
+                      <span [class]="outcomeClass(out)">{{ out }}</span>
+                    } @else {
+                      <span class="muted">—</span>
+                    }
+                  </td>
+                  <td class="act">
+                    <button
+                      type="button"
+                      class="btn-trash"
+                      (click)="remove(row.id)"
+                      aria-label="Eliminar trade"
+                      title="Eliminar"
+                    >
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <path
+                          d="M9 3h6l1 2h5v2H3V5h5l1-2zm1 6h2v9h-2V9zm4 0h2v9h-2V9zM5 9h14l-1 12H6L5 9z"
+                          fill="currentColor"
+                        />
+                      </svg>
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="8" class="muted center pad">No hay trades. Añade el primero arriba.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  </div>
+</div>
